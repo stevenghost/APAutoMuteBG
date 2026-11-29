@@ -130,6 +130,7 @@ class AutoClickUtil:
             self.logger.warning("Invalid hotkey spec: %s", self.hotkey)
 
         self.template = self._load_template()
+        self.template_hp = self._highpass(self.template)
         self.overlay_template = self._load_overlay_template()
         self.overlay_marker = self._load_overlay_marker()
         self.overlay_marker_threshold = float(cfg["overlay_marker_threshold"])
@@ -149,6 +150,24 @@ class AutoClickUtil:
     def _load_template():
         path = resource_path("resource/azur_skip.npy")
         return np.load(path).astype(np.float32)
+
+    @staticmethod
+    def _highpass(img, k=9):
+        """减去局部均值（盒式模糊），得到只保留边缘/文字的图。
+
+        胶囊按钮的半透明底色会随场景亮度变化，直接 NCC 在明亮场景会掉到 0.6；
+        高通后文字和边框不变，实测暗场景 1.00、城市亮场景 0.86。
+        """
+        pad = k // 2
+        padded = np.pad(img, pad, mode='edge')
+        cs = np.cumsum(padded, axis=0)
+        cs = np.vstack([np.zeros((1, cs.shape[1]), dtype=cs.dtype), cs])
+        a2 = cs[k:, :] - cs[:-k, :]
+        cs2 = np.cumsum(a2, axis=1)
+        cs2 = np.hstack([np.zeros((cs2.shape[0], 1), dtype=cs2.dtype), cs2])
+        blur = cs2[:, k:] - cs2[:, :-k]
+        blur = blur[:img.shape[0], :img.shape[1]] / (k * k)
+        return (img - blur).astype(np.float32)
 
     @staticmethod
     def _load_overlay_template():
@@ -295,7 +314,15 @@ class AutoClickUtil:
             fg = win32gui.GetForegroundWindow()
             if not fg:
                 return False
-            return fg == hwnd or win32gui.GetAncestor(fg, win32con.GA_ROOT) == hwnd
+            if fg == hwnd:
+                return True
+            fg_root = win32gui.GetAncestor(fg, win32con.GA_ROOT) or fg
+            if fg_root == hwnd:
+                return True
+            # 同一进程的其它窗口（子窗口/弹窗）也算前台
+            _, target_pid = win32process.GetWindowThreadProcessId(hwnd)
+            _, fg_pid = win32process.GetWindowThreadProcessId(fg_root)
+            return bool(target_pid) and target_pid == fg_pid
         except Exception:
             return False
 
@@ -346,9 +373,10 @@ class AutoClickUtil:
         if score < self.threshold:
             return False
 
-        # 只统计字形亮像素的颜色，背景再蓝也不影响判断
+        # 只统计"亮且是边缘"的像素（文字/箭头），避免背景亮色干扰
         patch_gray = gray[dy:dy + h, dx:dx + w]
-        bright = (patch_gray > 200) & self.mask
+        patch_hp = self._highpass(patch_gray)
+        bright = (patch_gray > 200) & (np.abs(patch_hp) > 25) & self.mask
         if int(bright.sum()) >= 10:
             patch_diff = (b - r)[dy:dy + h, dx:dx + w]
             blue_shift = float(patch_diff[bright].mean())
@@ -461,7 +489,8 @@ class AutoClickUtil:
         mask = self.mask
         h, w = template.shape
 
-        t0 = (template - template[mask].mean()) * mask
+        template_hp = self.template_hp
+        t0 = (template_hp - template_hp[mask].mean()) * mask
         t_den = float(np.sqrt((t0 * t0).sum()))
         if t_den <= 0:
             return 0.0, 0, 0
@@ -471,6 +500,7 @@ class AutoClickUtil:
         for dy in range(0, 2 * self.search + 1):
             for dx in range(0, 2 * self.search + 1):
                 patch = region[dy:dy + h, dx:dx + w]
+                patch = self._highpass(patch)
                 p0 = patch - patch[mask].mean()
                 num = float((p0 * t0).sum())
                 p_den = float(np.sqrt((p0 * p0 * mask).sum()))
@@ -545,6 +575,9 @@ class AutoClickUtil:
                 win32api.SetCursorPos(old_pos)
             except Exception:
                 pass
+
+
+
 
 
 
