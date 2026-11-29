@@ -22,9 +22,9 @@ auto_click:
   process: AzurPromilia.exe
   interval: 0.1          # 检测间隔（秒）
   click_interval: 0.1    # 命中后连点间隔（秒）
-  threshold: 0.75        # NCC 匹配阈值
-  center_x: 2408         # 按钮中心（客户区坐标）
-  center_y: 61
+  threshold: 0.65        # NCC 匹配阈值
+  center_x: 2432         # SKIP 胶囊中心（客户区坐标）
+  center_y: 60
   search: 3              # 匹配滑动半径（像素）
   max_blue_shift: 25     # 字形亮像素 B-R 超过它判为蓝色光效
   stop_misses: 6         # 连续多少次检测不到才算按钮消失
@@ -42,3 +42,4 @@ auto_click:
   overlay_marker_threshold: 0.70
   overlay_marker_x: 850
   overlay_marker_y: 1055
+

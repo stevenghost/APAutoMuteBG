@@ -62,8 +62,8 @@
   | `process` | `AzurPromilia.exe` | 目标进程名 |
   | `interval` | `0.1` | 按钮检测间隔（秒） |
   | `click_interval` | `0.1` | 命中后连点间隔（秒） |
-  | `threshold` | `0.75` | 「>>」按钮的匹配阈值（0~1，越大越严格） |
-  | `center_x` / `center_y` | `2408` / `61` | 按钮中心坐标（**2560×1440 客户区**） |
+  | `threshold` | `0.65` | 「>>」按钮的匹配阈值（0~1，越大越严格） |
+  | `center_x` / `center_y` | `2432` / `60` | 按钮中心坐标（**2560×1440 客户区**） |
   | `search` | `3` | 匹配时的滑动搜索半径（像素） |
   | `max_blue_shift` | `25` | 字形亮像素的 B−R 均值超过此值判为蓝色光效，不当作按钮（背景再蓝也不误判） |
   | `stop_misses` | `6` | 连续多少次检测不到才认为按钮消失（0.1s/次 ≈ 0.6s 容错） |
@@ -82,7 +82,7 @@
 
 内置模板按 **2560×1440**、窗口化/无边框模式实测裁剪，保存在：
 
-- `resource/azur_skip.npy`：右上角「>>」按钮，64×64 灰度
+- `resource/azur_skip.npy`：右上角「» SKIP」胶囊按钮，145×60 灰度
 - `resource/azur_skip_story.npy`：遮罩「跳过剧情」按钮，240×48 灰度
 
 换分辨率或 UI 缩放后，需要重新截取游戏画面、按同样尺寸裁剪模板，并同步调整 `center_x` / `center_y`（以及遮罩的 `overlay_x` / `overlay_y`）。模板为 `.npy` 灰度数组，可用 Pillow + NumPy 生成：
@@ -119,6 +119,7 @@ cd tools/AutoMuteBG
 - 部分环境下 `Shell_NotifyIcon` 可能失败导致**托盘图标不显示**（日志中有 `Tray diagnostics` 行），此时程序仍在运行，可通过任务管理器结束。
 - 自签名发布者的 exe 在其他电脑上会显示"未知发布者"；SmartScreen 是否拦截取决于文件来源与信誉。
 - ~~有时会忘记自己还在打游戏~~。
+
 
 
 

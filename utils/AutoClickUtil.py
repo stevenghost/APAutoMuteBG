@@ -62,8 +62,8 @@ DEFAULTS = {
     "interval": 0.1,          # 检测间隔（秒）
     "click_interval": 0.1,    # 命中后连点间隔（秒）
     "threshold": 0.75,        # NCC 阈值
-    "center_x": 2408,         # 按钮中心（2560x1440 客户区坐标）
-    "center_y": 61,
+    "center_x": 2432,         # SKIP 胶囊中心（2560x1440 客户区坐标）
+    "center_y": 60,
     "search": 3,              # 匹配时的滑动半径（像素）
     "max_click_seconds": 30,  # 单轮连点最长时间；按钮一直不消失就放弃本轮
     "stop_misses": 6,         # 连续多少次检测不到才算"按钮消失"（0.1s/次 ≈ 0.6s）
@@ -135,7 +135,7 @@ class AutoClickUtil:
         self.overlay_marker_threshold = float(cfg["overlay_marker_threshold"])
         self.overlay_marker_x = int(cfg["overlay_marker_x"])
         self.overlay_marker_y = int(cfg["overlay_marker_y"])
-        self.mask = self._build_mask(self.template.shape[0])
+        self.mask = self._build_mask(self.template.shape)
         self._hwnd = None
         self._last_score = 0.0
         self._last_near_log = 0.0
@@ -161,11 +161,15 @@ class AutoClickUtil:
         return np.load(path).astype(np.float32)
 
     @staticmethod
-    def _build_mask(size):
-        radius = size // 2 - 2
-        yy, xx = np.mgrid[0:size, 0:size]
-        cy = cx = (size - 1) / 2.0
-        return ((xx - cx) ** 2 + (yy - cy) ** 2) <= radius ** 2
+    def _build_mask(shape):
+        h, w = shape
+        if h == w:
+            radius = h // 2 - 2
+            yy, xx = np.mgrid[0:h, 0:w]
+            cy = cx = (h - 1) / 2.0
+            return ((xx - cx) ** 2 + (yy - cy) ** 2) <= radius ** 2
+        # 非方形（SKIP 胶囊）用整块掩码
+        return np.ones((h, w), dtype=bool)
 
     # ---------- 暂停控制 ----------
     def is_paused(self):
@@ -324,13 +328,13 @@ class AutoClickUtil:
 
     # ---------- 匹配 ----------
     def _button_present(self, hwnd):
-        size = self.template.shape[0]
+        h, w = self.template.shape
         search = self.search
-        region = size + 2 * search
-        left = self.center_x - region // 2
-        top = self.center_y - region // 2
+        region_h, region_w = h + 2 * search, w + 2 * search
+        left = self.center_x - region_w // 2
+        top = self.center_y - region_h // 2
 
-        grabbed = self._grab_gray(hwnd, left, top, region, region)
+        grabbed = self._grab_gray(hwnd, left, top, region_w, region_h)
         if not grabbed:
             return False
         gray, b, r = grabbed
@@ -342,11 +346,11 @@ class AutoClickUtil:
         if score < self.threshold:
             return False
 
-        # 只统计圆形区域内"字形亮像素"的颜色，背景再蓝也不影响判断
-        patch_gray = gray[dy:dy + size, dx:dx + size]
+        # 只统计字形亮像素的颜色，背景再蓝也不影响判断
+        patch_gray = gray[dy:dy + h, dx:dx + w]
         bright = (patch_gray > 200) & self.mask
         if int(bright.sum()) >= 10:
-            patch_diff = (b - r)[dy:dy + size, dx:dx + size]
+            patch_diff = (b - r)[dy:dy + h, dx:dx + w]
             blue_shift = float(patch_diff[bright].mean())
         else:
             blue_shift = 0.0
@@ -455,7 +459,7 @@ class AutoClickUtil:
         """
         template = self.template
         mask = self.mask
-        size = template.shape[0]
+        h, w = template.shape
 
         t0 = (template - template[mask].mean()) * mask
         t_den = float(np.sqrt((t0 * t0).sum()))
@@ -466,7 +470,7 @@ class AutoClickUtil:
         best_dy = best_dx = 0
         for dy in range(0, 2 * self.search + 1):
             for dx in range(0, 2 * self.search + 1):
-                patch = region[dy:dy + size, dx:dx + size]
+                patch = region[dy:dy + h, dx:dx + w]
                 p0 = patch - patch[mask].mean()
                 num = float((p0 * t0).sum())
                 p_den = float(np.sqrt((p0 * p0 * mask).sum()))
@@ -541,6 +545,8 @@ class AutoClickUtil:
                 win32api.SetCursorPos(old_pos)
             except Exception:
                 pass
+
+
 
 
 
