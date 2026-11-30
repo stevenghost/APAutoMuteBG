@@ -1,5 +1,6 @@
 # 一键构建 + 自签名
 # 用法：在 PowerShell 里执行  .\build.ps1
+# 产物：F:\tools\AzurPromilia\background_muter\background_muter.exe（不嵌套额外目录）
 # 说明：证书是一次性生成的（见 cert\automute-dev.cer，已导入本机受信任根/受信任发布者）。
 #       每次重新构建都会覆盖 exe 的签名，所以必须重新签一次。
 
@@ -7,14 +8,19 @@ $ErrorActionPreference = 'Stop'
 $proj = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $proj
 
-$exe = Join-Path $proj 'dist\background_muter\background_muter.exe'
+$distRoot = 'F:\tools\AzurPromilia'
+$outDir = Join-Path $distRoot 'background_muter'
+$exe = Join-Path $outDir 'background_muter.exe'
+
+New-Item -ItemType Directory -Force -Path $distRoot | Out-Null
 
 Write-Host '[1/3] PyInstaller 构建（带 requireAdministrator 清单）...'
+# -n background_muter + --distpath <父目录> => 产物正好落在 <父目录>\background_muter\，exe 直接在里面
 & py -3 -m PyInstaller --noconfirm --clean -D -w --uac-admin `
     --add-data "$proj\resource;resource" `
     -i "$proj\resource\mute.ico" `
     -n background_muter `
-    --distpath "$proj\dist" `
+    --distpath $distRoot `
     --workpath "$proj\..\temp\automute-build-dir" `
     --specpath "$proj\..\temp\automute-spec-dir" `
     "$proj\main.py"
@@ -33,3 +39,4 @@ Set-AuthenticodeSignature -FilePath $exe -Certificate $cert -HashAlgorithm SHA25
 $sig = Get-AuthenticodeSignature -FilePath $exe
 Write-Host "签名状态: $($sig.Status)  $($sig.StatusMessage)"
 Write-Host "发布者  : $($sig.SignerCertificate.Subject)"
+Write-Host "输出目录: $outDir"

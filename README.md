@@ -105,6 +105,8 @@ cd tools/AutoMuteBG
 .\build.ps1
 ```
 
+产物固定输出到 `F:\tools\AzurPromilia\background_muter\`，`background_muter.exe` 与 `_internal\` 直接放在该目录下（不再嵌套额外文件夹），配置与日志也生成在 exe 旁边。
+
 `build.ps1` 会：
 
 1. 用 PyInstaller 以 onedir 方式构建（带 `requireAdministrator` 清单）；
@@ -119,6 +121,7 @@ cd tools/AutoMuteBG
 - 部分环境下 `Shell_NotifyIcon` 可能失败导致**托盘图标不显示**（日志中有 `Tray diagnostics` 行），此时程序仍在运行，可通过任务管理器结束。
 - 自签名发布者的 exe 在其他电脑上会显示"未知发布者"；SmartScreen 是否拦截取决于文件来源与信誉。
 - ~~有时会忘记自己还在打游戏~~。
+
 
 
 

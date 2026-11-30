@@ -37,6 +37,8 @@ cd F:\java\DSH\tools\AutoMuteBG
 .\build.ps1                 # PyInstaller 构建 + 自签名
 ```
 
+构建产物在 `F:\tools\AzurPromilia\background_muter\`（exe 直接位于该目录，不嵌套 `background_muter` 子目录）；打包 zip 时直接从该目录取 `background_muter.exe` 与 `_internal\`。
+
 1. 把 `dist\background_muter\` 打成 zip（**排除** `config.yaml`、`logs\`、`process_name.txt`，用 `resource\default_config.yaml` 代替）；
 2. 通过 GitHub API 创建 Release 并上传附件：
    - `POST https://api.github.com/repos/stevenghost/APAutoMuteBG/releases`
@@ -54,6 +56,7 @@ cd F:\java\DSH\tools\AutoMuteBG
 | v1.0.2 | 2026-11-28 | 内存优化、F12 暂停、托盘开关、遮罩改进 |
 | v1.0.3 | 2026-11-29 | 适配新版「» SKIP」胶囊按钮 UI |
 | v1.0.4 | 2026-11-30 | 高通匹配修复明亮场景、F12 前台判断修复 |
+
 
 
 
